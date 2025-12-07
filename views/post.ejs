@@ -1,0 +1,272 @@
+<%- include('header') %>
+
+    <div class="container">
+        <article class="single-post glass">
+            <% if (post.is_pinned) { %>
+                <div class="pin-badge-large"><i class="fas fa-thumbtack"></i> Pinned by Moderator</div>
+            <% } %>
+            
+            <div class="post-header">
+                <img src="<%= post.avatar_url %>" alt="<%= post.username %>" class="avatar">
+                <div class="post-meta">
+                    <a href="/profile/<%= post.username %>" class="username-large">
+                        <%= post.username %>
+                        <% if (post.role === 'admin') { %>
+                            <span class="badge badge-admin">Admin</span>
+                        <% } else if (post.role === 'moderator') { %>
+                            <span class="badge badge-mod">Mod</span>
+                        <% } %>
+                        <% if (post.reputation > 0) { %>
+                            <span class="reputation">(<%= post.reputation %> rep)</span>
+                        <% } %>
+                    </a>
+                    <span class="date"><%= post.formattedDate %></span>
+                    <% if (post.edited_at) { %>
+                        <span class="edited">(edited <%= post.editedDate %>)</span>
+                    <% } %>
+                </div>
+            </div>
+
+            <h1 class="post-title-large"><%= post.title %></h1>
+
+            <% if (categories.length > 0) { %>
+                <div class="post-categories">
+                    <% categories.forEach(cat => { %>
+                        <a href="/?category=<%= cat.slug %>" class="category-tag"><%= cat.name %></a>
+                    <% }) %>
+                </div>
+            <% } %>
+
+            <div class="post-content markdown-body">
+                <%- post.contentHtml %>
+            </div>
+
+            <div class="post-actions">
+                <div class="vote-buttons">
+                    <% if (user) { %>
+                        <button onclick="vote(<%= post.id %>, 1)" class="vote-btn upvote <%= userVote === 1 ? 'active' : '' %>" id="upvote-btn">
+                            <i class="fas fa-arrow-up"></i>
+                        </button>
+                    <% } else { %>
+                        <button class="vote-btn upvote" disabled title="Login to vote">
+                            <i class="fas fa-arrow-up"></i>
+                        </button>
+                    <% } %>
+                    <span class="vote-count" id="vote-count"><%= post.vote_count %></span>
+                    <% if (user) { %>
+                        <button onclick="vote(<%= post.id %>, -1)" class="vote-btn downvote <%= userVote === -1 ? 'active' : '' %>" id="downvote-btn">
+                            <i class="fas fa-arrow-down"></i>
+                        </button>
+                    <% } else { %>
+                        <button class="vote-btn downvote" disabled title="Login to vote">
+                            <i class="fas fa-arrow-down"></i>
+                        </button>
+                    <% } %>
+                </div>
+
+                <div class="action-buttons">
+                    <% if (user) { %>
+                        <button onclick="toggleBookmark(<%= post.id %>)" class="btn-icon" id="bookmark-btn">
+                            <i class="<%= isBookmarked ? 'fas' : 'far' %> fa-bookmark"></i> Bookmark
+                        </button>
+                    <% } %>
+                    
+                    <span class="stat"><i class="fas fa-eye"></i> <%= post.views %> views</span>
+
+                    <% if (user && user.id === post.user_id) { %>
+                        <a href="/post/<%= post.id %>/edit" class="btn btn-secondary"><i class="fas fa-edit"></i> Edit</a>
+                        <form action="/post/<%= post.id %>/delete" method="POST" style="display:inline;">
+                            <button type="submit" class="btn btn-danger" onclick="return confirm('Delete this post?')">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </form>
+                    <% } %>
+
+                    <% if (user && (user.role === 'admin' || user.role === 'moderator')) { %>
+                        <form action="/post/<%= post.id %>/pin" method="POST" style="display:inline;">
+                            <button type="submit" class="btn btn-secondary">
+                                <i class="fas fa-thumbtack"></i> <%= post.is_pinned ? 'Unpin' : 'Pin' %>
+                            </button>
+                        </form>
+                    <% } %>
+
+                    <% if (user && user.id !== post.user_id) { %>
+                        <button onclick="reportPost(<%= post.id %>)" class="btn-icon">
+                            <i class="fas fa-flag"></i> Report
+                        </button>
+                    <% } %>
+                </div>
+            </div>
+        </article>
+
+        <div class="comments-section">
+            <h3>Discussion (<%= comments.length %>)</h3>
+
+            <% if (user) { %>
+                <form action="/post/<%= post.id %>/comment" method="POST" class="comment-form glass" id="main-comment-form">
+                    <div class="form-group">
+                        <textarea name="content" rows="3" required placeholder="Add to the discussion..."></textarea>
+                        <input type="hidden" name="parent_comment_id" value="">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Post Comment</button>
+                </form>
+            <% } else { %>
+                <div class="login-prompt glass">
+                    <p>Please <a href="/login">login</a> to join the discussion.</p>
+                </div>
+            <% } %>
+
+            <div class="comments-list">
+                <% function renderComment(comment, depth = 0) { %>
+                    <div class="comment glass" style="margin-left: <%= depth * 30 %>px" id="comment-<%= comment.id %>">
+                        <div class="comment-header">
+                            <img src="<%= comment.avatar_url %>" alt="<%= comment.username %>" class="avatar-small">
+                            <span class="username">
+                                <%= comment.username %>
+                                <% if (comment.role === 'admin') { %>
+                                    <span class="badge badge-admin">Admin</span>
+                                <% } else if (comment.role === 'moderator') { %>
+                                    <span class="badge badge-mod">Mod</span>
+                                <% } %>
+                                <% if (comment.reputation > 0) { %>
+                                    <span class="reputation">(<%= comment.reputation %>)</span>
+                                <% } %>
+                            </span>
+                            <span class="date"><%= comment.formattedDate %></span>
+                            <% if (comment.edited_at) { %>
+                                <span class="edited">(edited)</span>
+                            <% } %>
+                        </div>
+                        <div class="comment-body">
+                            <p id="comment-text-<%= comment.id %>"><%= comment.content %></p>
+                            <form action="/comment/<%= comment.id %>/edit" method="POST" style="display:none;" id="edit-form-<%= comment.id %>">
+                                <textarea name="content" rows="3" required><%= comment.content %></textarea>
+                                <input type="hidden" name="post_id" value="<%= post.id %>">
+                                <button type="submit" class="btn btn-primary">Save</button>
+                                <button type="button" onclick="cancelEdit(<%= comment.id %>)" class="btn btn-secondary">Cancel</button>
+                            </form>
+                        </div>
+                        <div class="comment-actions">
+                            <% if (user) { %>
+                                <button onclick="replyToComment(<%= comment.id %>)" class="btn-text">
+                                    <i class="fas fa-reply"></i> Reply
+                                </button>
+                                <% if (user.id === comment.user_id) { %>
+                                    <button onclick="editComment(<%= comment.id %>)" class="btn-text">
+                                        <i class="fas fa-edit"></i> Edit
+                                    </button>
+                                    <form action="/comment/<%= comment.id %>/delete" method="POST" style="display:inline;">
+                                        <input type="hidden" name="post_id" value="<%= post.id %>">
+                                        <button type="submit" class="btn-text" onclick="return confirm('Delete this comment?')">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </button>
+                                    </form>
+                                <% } %>
+                                <% if (user.id !== comment.user_id) { %>
+                                    <button onclick="reportComment(<%= comment.id %>)" class="btn-text">
+                                        <i class="fas fa-flag"></i> Report
+                                    </button>
+                                <% } %>
+                                <% if (user.role === 'admin' || user.role === 'moderator') { %>
+                                    <form action="/comment/<%= comment.id %>/delete" method="POST" style="display:inline;">
+                                        <input type="hidden" name="post_id" value="<%= post.id %>">
+                                        <button type="submit" class="btn-text text-danger" onclick="return confirm('Delete this comment?')">
+                                            <i class="fas fa-shield-alt"></i> Mod Delete
+                                        </button>
+                                    </form>
+                                <% } %>
+                            <% } %>
+                        </div>
+                        <div class="reply-form" id="reply-form-<%= comment.id %>" style="display:none;">
+                            <% if (user) { %>
+                                <form action="/post/<%= post.id %>/comment" method="POST" class="comment-form glass">
+                                    <textarea name="content" rows="2" required placeholder="Write a reply..."></textarea>
+                                    <input type="hidden" name="parent_comment_id" value="<%= comment.id %>">
+                                    <button type="submit" class="btn btn-primary">Post Reply</button>
+                                    <button type="button" onclick="cancelReply(<%= comment.id %>)" class="btn btn-secondary">Cancel</button>
+                                </form>
+                            <% } %>
+                        </div>
+                        <% if (comment.replies && comment.replies.length > 0) { %>
+                            <% comment.replies.forEach(reply => { %>
+                                <% renderComment(reply, depth + 1) %>
+                            <% }) %>
+                        <% } %>
+                    </div>
+                <% } %>
+                
+                <% comments.forEach(comment => { %>
+                    <% renderComment(comment, 0) %>
+                <% }) %>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function vote(postId, voteType) {
+            const response = await fetch(`/post/${postId}/vote`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vote_type: voteType })
+            });
+            if (response.ok) {
+                location.reload();
+            }
+        }
+
+        async function toggleBookmark(postId) {
+            const response = await fetch(`/post/${postId}/bookmark`, { method: 'POST' });
+            const data = await response.json();
+            const btn = document.getElementById('bookmark-btn');
+            const icon = btn.querySelector('i');
+            icon.className = data.bookmarked ? 'fas fa-bookmark' : 'far fa-bookmark';
+            btn.innerHTML = icon.outerHTML + ' ' + (data.bookmarked ? 'Bookmarked' : 'Bookmark');
+        }
+
+        function replyToComment(commentId) {
+            document.querySelectorAll('.reply-form').forEach(form => form.style.display = 'none');
+            document.getElementById('reply-form-' + commentId).style.display = 'block';
+        }
+
+        function cancelReply(commentId) {
+            document.getElementById('reply-form-' + commentId).style.display = 'none';
+        }
+
+        function editComment(commentId) {
+            document.getElementById('comment-text-' + commentId).style.display = 'none';
+            document.getElementById('edit-form-' + commentId).style.display = 'block';
+        }
+
+        function cancelEdit(commentId) {
+            document.getElementById('comment-text-' + commentId).style.display = 'block';
+            document.getElementById('edit-form-' + commentId).style.display = 'none';
+        }
+
+        async function reportPost(postId) {
+            const reason = prompt('Please describe the issue with this post:');
+            if (reason) {
+                const response = await fetch(`/post/${postId}/report`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reason })
+                });
+                const data = await response.json();
+                alert(data.message);
+            }
+        }
+
+        async function reportComment(commentId) {
+            const reason = prompt('Please describe the issue with this comment:');
+            if (reason) {
+                const response = await fetch(`/comment/${commentId}/report`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reason })
+                });
+                const data = await response.json();
+                alert(data.message);
+            }
+        }
+    </script>
+
+    <%- include('footer') %>

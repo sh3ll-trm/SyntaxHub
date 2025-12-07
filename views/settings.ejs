@@ -1,0 +1,30 @@
+<%- include('header') %>
+
+    <div class="container">
+        <div class="settings-container glass">
+            <h2>Account Settings</h2>
+            <form action="/settings" method="POST" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label>Profile Picture</label>
+                    <div class="current-avatar">
+                        <img src="<%= user.avatar_url %>" alt="Current Avatar" class="avatar-medium">
+                    </div>
+                    <input type="file" name="avatar" accept="image/*">
+                    <small class="hint">Recommended size: 400x400px</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="bio">Bio</label>
+                    <textarea id="bio" name="bio" rows="4"
+                        placeholder="Tell us about yourself..."><%= user.bio || '' %></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <a href="/profile/<%= user.username %>" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <%- include('footer') %>

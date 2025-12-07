@@ -1,0 +1,35 @@
+<%- include('header') %>
+
+    <div class="container">
+        <h1>Notifications</h1>
+        
+        <div class="notifications-list">
+            <% if (notifications.length === 0) { %>
+                <div class="empty-state glass">
+                    <i class="fas fa-bell fa-3x"></i>
+                    <h3>No notifications</h3>
+                    <p>You're all caught up!</p>
+                </div>
+            <% } else { %>
+                <% notifications.forEach(notif => { %>
+                    <div class="notification-item glass <%= notif.is_read ? '' : 'unread' %>">
+                        <img src="<%= notif.actor_avatar %>" alt="<%= notif.actor_username %>" class="avatar-small">
+                        <div class="notification-content">
+                            <% if (notif.type === 'comment') { %>
+                                <p><strong><%= notif.actor_username %></strong> commented on your post 
+                                <a href="/post/<%= notif.post_id %>">"<%= notif.post_title %>"</a></p>
+                            <% } else if (notif.type === 'reply') { %>
+                                <p><strong><%= notif.actor_username %></strong> replied to your comment in 
+                                <a href="/post/<%= notif.post_id %>">"<%= notif.post_title %>"</a></p>
+                            <% } else if (notif.type === 'follow') { %>
+                                <p><strong><%= notif.actor_username %></strong> started following you</p>
+                            <% } %>
+                            <span class="date"><%= notif.formattedDate %></span>
+                        </div>
+                    </div>
+                <% }) %>
+            <% } %>
+        </div>
+    </div>
+
+    <%- include('footer') %>

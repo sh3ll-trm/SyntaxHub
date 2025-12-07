@@ -1,0 +1,105 @@
+<%- include('header') %>
+
+    <div class="container">
+        <div class="profile-header glass">
+            <div class="profile-info">
+                <img src="<%= profile.avatar_url %>" alt="<%= profile.username %>" class="profile-avatar">
+                <div class="profile-details">
+                    <h1 class="profile-name">
+                        <%= profile.username %>
+                        <% if (profile.role === 'admin') { %>
+                            <span class="badge badge-admin">Admin</span>
+                        <% } else if (profile.role === 'moderator') { %>
+                            <span class="badge badge-mod">Moderator</span>
+                        <% } %>
+                    </h1>
+                    <p class="profile-bio">
+                        <%= profile.bio || 'No bio yet.' %>
+                    </p>
+                    <div class="profile-stats">
+                        <div class="stat-item">
+                            <strong><%= profile.reputation %></strong>
+                            <span>Reputation</span>
+                        </div>
+                        <div class="stat-item">
+                            <strong><%= posts.length %></strong>
+                            <span>Posts</span>
+                        </div>
+                        <div class="stat-item">
+                            <strong><%= followerCount %></strong>
+                            <span>Followers</span>
+                        </div>
+                        <div class="stat-item">
+                            <strong><%= followingCount %></strong>
+                            <span>Following</span>
+                        </div>
+                    </div>
+                    <p class="profile-meta">
+                        <i class="fas fa-calendar-alt"></i> Joined <%= profile.joinedDate %>
+                        <span class="separator">•</span>
+                        <i class="fas fa-clock"></i> Last active <%= profile.lastActivity %>
+                    </p>
+                </div>
+            </div>
+            <div class="profile-actions">
+                <% if (user && user.id === profile.id) { %>
+                    <a href="/settings" class="btn btn-secondary"><i class="fas fa-edit"></i> Edit Profile</a>
+                <% } else if (user) { %>
+                    <button onclick="toggleFollow(<%= profile.id %>)" class="btn btn-primary" id="follow-btn">
+                        <i class="fas fa-<%= isFollowing ? 'user-minus' : 'user-plus' %>"></i>
+                        <%= isFollowing ? 'Unfollow' : 'Follow' %>
+                    </button>
+                <% } %>
+            </div>
+        </div>
+
+        <div class="profile-posts">
+            <h3>Posts by <%= profile.username %></h3>
+            <div class="posts-grid">
+                <% if (posts.length === 0) { %>
+                    <div class="empty-state glass">
+                        <i class="fas fa-file-alt fa-3x"></i>
+                        <h3>No posts yet</h3>
+                        <p><%= profile.username %> hasn't posted anything yet.</p>
+                    </div>
+                <% } else { %>
+                    <% posts.forEach(post => { %>
+                        <article class="post-card glass">
+                            <a href="/post/<%= post.id %>" class="post-content-link">
+                                <h2 class="post-title"><%= post.title %></h2>
+                                <p class="post-preview"><%= post.preview %></p>
+                            </a>
+                            <div class="post-footer">
+                                <div class="post-stats">
+                                    <span class="stat"><i class="fas fa-arrow-up"></i> <%= post.vote_count %></span>
+                                    <span class="stat"><i class="fas fa-comment"></i> <%= post.comment_count %></span>
+                                </div>
+                                <span class="date"><%= post.formattedDate %></span>
+                            </div>
+                        </article>
+                    <% }) %>
+                <% } %>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function toggleFollow(userId) {
+            const response = await fetch(`/user/${userId}/follow`, { method: 'POST' });
+            const data = await response.json();
+            const btn = document.getElementById('follow-btn');
+            const icon = btn.querySelector('i');
+            
+            if (data.following) {
+                icon.className = 'fas fa-user-minus';
+                btn.innerHTML = icon.outerHTML + ' Unfollow';
+            } else {
+                icon.className = 'fas fa-user-plus';
+                btn.innerHTML = icon.outerHTML + ' Follow';
+            }
+            
+            location.reload();
+        }
+    </script>
+
+    <%- include('footer') %>
